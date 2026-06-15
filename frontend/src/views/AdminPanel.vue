@@ -5,13 +5,65 @@
         <div class="admin-header-inner">
           <div>
             <h1>🛠️ 故事管理中心</h1>
-            <p class="admin-subtitle">管理所有社区微小说，支持重置故事内容</p>
+            <p class="admin-subtitle">管理所有社区微小说，支持重置故事内容与站内公告</p>
           </div>
           <button class="btn-secondary" @click="loadStories">
             🔄 刷新列表
           </button>
         </div>
       </header>
+
+      <section class="admin-content card announcement-card">
+        <div class="section-title">
+          <h2>📢 站内公告管理</h2>
+          <span :class="['tag', annForm.active ? 'tag-success' : 'tag-warning']">
+            {{ annForm.active ? '已发布' : '未发布' }}
+          </span>
+        </div>
+        <div class="announcement-edit">
+          <div class="form-group">
+            <label>公告内容</label>
+            <textarea
+              v-model="annForm.content"
+              placeholder="请输入公告内容..."
+              rows="4"
+              maxlength="2000"
+            ></textarea>
+            <div class="hint">
+              {{ annForm.content.length }} / 2000 字
+            </div>
+          </div>
+          <div class="announcement-options">
+            <label class="checkbox-wrap">
+              <input
+                type="checkbox"
+                v-model="annForm.active"
+              />
+              <span>启用并发布公告</span>
+            </label>
+            <span v-if="annData.updatedAt" class="announcement-time">
+              上次更新：{{ formatTime(annData.updatedAt) }}
+            </span>
+          </div>
+          <div class="announcement-actions">
+            <button
+              class="btn-primary"
+              :disabled="annSaving"
+              @click="saveAnnouncement"
+            >
+              {{ annSaving ? '保存中...' : '保存公告' }}
+            </button>
+            <button
+              class="btn-secondary"
+              :disabled="annSaving"
+              @click="loadAnnouncement"
+            >
+              重置
+            </button>
+          </div>
+          <div v-if="annError" class="error-text">{{ annError }}</div>
+        </div>
+      </section>
 
       <section class="admin-content card">
         <div v-if="loading" class="loading">正在加载...</div>
@@ -160,6 +212,11 @@ const targetStory = ref(null)
 
 const toast = ref({ show: false, message: '', type: 'success' })
 
+const annData = ref({ id: null, content: '', active: false, updatedAt: null })
+const annForm = ref({ content: '', active: false })
+const annSaving = ref(false)
+const annError = ref('')
+
 function showToast(message, type = 'success') {
   toast.value = { show: true, message, type }
   setTimeout(() => (toast.value.show = false), 2800)
@@ -173,6 +230,41 @@ async function loadStories() {
     showToast('加载失败：' + e.message, 'error')
   } finally {
     loading.value = false
+  }
+}
+
+async function loadAnnouncement() {
+  try {
+    const data = await api.getAnnouncementAdmin()
+    annData.value = data || { id: null, content: '', active: false, updatedAt: null }
+    annForm.value = {
+      content: annData.value.content || '',
+      active: Boolean(annData.value.active)
+    }
+    annError.value = ''
+  } catch (e) {
+    annError.value = '加载公告失败：' + e.message
+  }
+}
+
+async function saveAnnouncement() {
+  if (annForm.value.active && !annForm.value.content.trim()) {
+    annError.value = '发布公告时内容不能为空'
+    return
+  }
+  annError.value = ''
+  annSaving.value = true
+  try {
+    const saved = await api.updateAnnouncement({
+      content: annForm.value.content,
+      active: annForm.value.active
+    })
+    annData.value = saved
+    showToast('公告保存成功')
+  } catch (e) {
+    annError.value = e.message
+  } finally {
+    annSaving.value = false
   }
 }
 
@@ -202,7 +294,10 @@ async function doReset() {
   }
 }
 
-onMounted(loadStories)
+onMounted(() => {
+  loadStories()
+  loadAnnouncement()
+})
 </script>
 
 <style scoped>
@@ -486,6 +581,64 @@ onMounted(loadStories)
   background: var(--error);
 }
 
+.announcement-card {
+  margin-bottom: 20px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-title h2 {
+  font-size: 18px;
+}
+
+.announcement-edit {
+  max-width: 720px;
+}
+
+.announcement-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.checkbox-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--text);
+  user-select: none;
+}
+
+.checkbox-wrap input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: var(--primary);
+  margin: 0;
+}
+
+.announcement-time {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.announcement-actions {
+  display: flex;
+  gap: 12px;
+}
+
 @media (max-width: 640px) {
   .admin-header-inner {
     flex-direction: column;
@@ -493,6 +646,17 @@ onMounted(loadStories)
   }
   .confirm-info {
     padding: 12px 14px;
+  }
+  .announcement-options {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .announcement-actions {
+    width: 100%;
+  }
+  .announcement-actions .btn-primary,
+  .announcement-actions .btn-secondary {
+    flex: 1;
   }
 }
 </style>

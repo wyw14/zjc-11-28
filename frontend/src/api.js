@@ -19,7 +19,10 @@ export const api = {
   getStory: (id) => request.get(`/stories/${id}`),
   createStory: (data) => request.post('/stories', data),
   addEntry: (id, data) => request.post(`/stories/${id}/entries`, data),
-  resetStory: (id) => request.post(`/admin/stories/${id}/reset`)
+  resetStory: (id) => request.post(`/admin/stories/${id}/reset`),
+  getAnnouncement: () => request.get('/announcement'),
+  getAnnouncementAdmin: () => request.get('/admin/announcement'),
+  updateAnnouncement: (data) => request.put('/admin/announcement', data)
 }
 
 export default api

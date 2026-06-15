@@ -6,6 +6,9 @@ import {
   getStoryById,
   addEntry,
   resetStory,
+  getAnnouncement,
+  getAnnouncementAdmin,
+  updateAnnouncement,
   MAX_PARTICIPANTS,
   MAX_CHARS_PER_STORY
 } from './storage.js';
@@ -108,6 +111,46 @@ app.post('/api/admin/stories/:id/reset', (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: '重置故事失败' });
+  }
+});
+
+app.get('/api/announcement', (_req, res) => {
+  try {
+    const ann = getAnnouncement();
+    res.json(ann);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: '获取公告失败' });
+  }
+});
+
+app.get('/api/admin/announcement', (_req, res) => {
+  try {
+    const ann = getAnnouncementAdmin();
+    res.json(ann);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: '获取公告失败' });
+  }
+});
+
+app.put('/api/admin/announcement', (req, res) => {
+  try {
+    const { content, active } = req.body || {};
+    if (typeof content !== 'string') {
+      return res.status(400).json({ error: '公告内容格式错误' });
+    }
+    if (content.length > 2000) {
+      return res.status(400).json({ error: '公告内容不能超过 2000 字' });
+    }
+    const updated = updateAnnouncement({
+      content: content.trim(),
+      active: active !== false
+    });
+    res.json(updated);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: '更新公告失败' });
   }
 });
 

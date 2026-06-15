@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DATA_FILE = path.join(__dirname, 'data', 'stories.json');
+const ANNOUNCEMENT_FILE = path.join(__dirname, 'data', 'announcement.json');
 
 const MAX_PARTICIPANTS = 10;
 const MAX_CHARS_PER_STORY = 5000;
@@ -179,6 +180,49 @@ export function resetStory(storyId) {
   updateStoryStatus(story);
   writeData(data);
   return { success: true, story: formatStoryDetail(story) };
+}
+
+function readAnnouncement() {
+  ensureDataDir();
+  if (!fs.existsSync(ANNOUNCEMENT_FILE)) {
+    const initial = { id: null, content: '', active: false, updatedAt: null };
+    fs.writeFileSync(ANNOUNCEMENT_FILE, JSON.stringify(initial, null, 2), 'utf-8');
+    return initial;
+  }
+  const raw = fs.readFileSync(ANNOUNCEMENT_FILE, 'utf-8');
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return { id: null, content: '', active: false, updatedAt: null };
+  }
+}
+
+function writeAnnouncement(data) {
+  ensureDataDir();
+  fs.writeFileSync(ANNOUNCEMENT_FILE, JSON.stringify(data, null, 2), 'utf-8');
+}
+
+export function getAnnouncement() {
+  const ann = readAnnouncement();
+  return ann.active ? ann : null;
+}
+
+export function getAnnouncementAdmin() {
+  return readAnnouncement();
+}
+
+export function updateAnnouncement({ content, active }) {
+  const current = readAnnouncement();
+  const now = Date.now();
+  const changed = content !== current.content || active !== current.active;
+  const updated = {
+    id: changed ? now.toString(36) : current.id,
+    content: content || '',
+    active: Boolean(active),
+    updatedAt: now
+  };
+  writeAnnouncement(updated);
+  return updated;
 }
 
 export { MAX_PARTICIPANTS, MAX_CHARS_PER_STORY };
