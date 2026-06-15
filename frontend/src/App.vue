@@ -13,25 +13,6 @@
       </div>
     </header>
 
-    <transition name="announce">
-      <div
-        v-if="showAnnouncement"
-        class="announcement-bar"
-      >
-        <div class="container announcement-inner">
-          <span class="announcement-icon">📢</span>
-          <div class="announcement-content">{{ announcement?.content }}</div>
-          <button
-            class="announcement-close"
-            @click.stop="dismissAnnouncement"
-            aria-label="关闭公告"
-          >
-            ×
-          </button>
-        </div>
-      </div>
-    </transition>
-
     <main class="app-main">
       <router-view v-slot="{ Component }">
         <transition name="fade" mode="out-in">
@@ -48,38 +29,6 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import api from './api.js'
-
-const DISMISS_KEY = 'dismissed_announcement_id'
-
-const announcement = ref(null)
-const loadingAnnouncement = ref(true)
-
-const showAnnouncement = computed(() => {
-  if (!announcement.value) return false
-  const dismissedId = localStorage.getItem(DISMISS_KEY)
-  return dismissedId !== announcement.value.id
-})
-
-async function loadAnnouncement() {
-  try {
-    const data = await api.getAnnouncement()
-    announcement.value = data
-  } catch (e) {
-    console.error('加载公告失败:', e)
-  } finally {
-    loadingAnnouncement.value = false
-  }
-}
-
-function dismissAnnouncement() {
-  if (announcement.value?.id) {
-    localStorage.setItem(DISMISS_KEY, announcement.value.id)
-  }
-}
-
-onMounted(loadAnnouncement)
 </script>
 
 <style scoped>
@@ -142,74 +91,6 @@ onMounted(loadAnnouncement)
 .nav-link.active {
   color: white;
   background: rgba(255, 255, 255, 0.2);
-}
-
-.announcement-bar {
-  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-  border-bottom: 1px solid #fcd34d;
-  color: #92400e;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.announcement-inner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 24px;
-}
-
-.announcement-icon {
-  font-size: 18px;
-  flex-shrink: 0;
-}
-
-.announcement-content {
-  flex: 1;
-  font-weight: 500;
-}
-
-.announcement-close {
-  background: none;
-  border: none;
-  color: #92400e;
-  font-size: 22px;
-  line-height: 1;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: 50%;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.2s;
-  opacity: 0.7;
-}
-
-.announcement-close:hover {
-  background: rgba(146, 64, 14, 0.12);
-  opacity: 1;
-}
-
-.announce-enter-active,
-.announce-leave-active {
-  transition: all 0.3s ease;
-  overflow: hidden;
-}
-
-.announce-enter-from,
-.announce-leave-to {
-  opacity: 0;
-  max-height: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-.announce-enter-to,
-.announce-leave-from {
-  max-height: 200px;
 }
 
 .app-main {

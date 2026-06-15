@@ -1,6 +1,25 @@
 <template>
   <div class="story-list">
     <div class="container">
+      <transition name="announce">
+        <div
+          v-if="showAnnouncement"
+          class="announcement-bar card"
+        >
+          <div class="announcement-inner">
+            <span class="announcement-icon">📢</span>
+            <div class="announcement-content">{{ announcement?.content }}</div>
+            <button
+              class="announcement-close"
+              @click.stop="dismissAnnouncement"
+              aria-label="关闭公告"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      </transition>
+
       <section class="hero card">
         <div class="hero-left">
           <h1>开启你的微小说之旅 ✍️</h1>
@@ -140,6 +159,8 @@ import { useRouter } from 'vue-router'
 import api from '../api.js'
 import { formatTime } from '../utils.js'
 
+const DISMISS_KEY = 'dismissed_announcement_id'
+
 const router = useRouter()
 const stories = ref([])
 const config = ref(null)
@@ -153,8 +174,35 @@ const form = ref({
   content: ''
 })
 
+const announcement = ref(null)
+const showAnnouncement = ref(false)
+
+function shouldShowAnnouncement() {
+  if (!announcement.value) return false
+  if (!announcement.value.content || !announcement.value.content.trim()) return false
+  const dismissedId = localStorage.getItem(DISMISS_KEY)
+  return dismissedId !== announcement.value.id
+}
+
 const ongoingCount = computed(() => stories.value.filter(s => !s.locked).length)
 const lockedCount = computed(() => stories.value.filter(s => s.locked).length)
+
+async function loadAnnouncement() {
+  try {
+    const data = await api.getAnnouncement()
+    announcement.value = data
+    showAnnouncement.value = shouldShowAnnouncement()
+  } catch (e) {
+    console.error('加载公告失败:', e)
+  }
+}
+
+function dismissAnnouncement() {
+  if (announcement.value?.id) {
+    localStorage.setItem(DISMISS_KEY, announcement.value.id)
+  }
+  showAnnouncement.value = false
+}
 
 async function loadData() {
   loading.value = true
@@ -200,7 +248,10 @@ async function handleCreate() {
   }
 }
 
-onMounted(loadData)
+onMounted(() => {
+  loadData()
+  loadAnnouncement()
+})
 </script>
 
 <style scoped>
@@ -417,6 +468,75 @@ onMounted(loadData)
   padding-top: 16px;
   border-top: 1px solid var(--border);
   margin-top: 8px;
+}
+
+.announcement-bar {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border-color: #fcd34d;
+  color: #92400e;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.announcement-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.announcement-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.announcement-content {
+  flex: 1;
+  font-weight: 500;
+}
+
+.announcement-close {
+  background: none;
+  border: none;
+  color: #92400e;
+  font-size: 22px;
+  line-height: 1;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s;
+  opacity: 0.7;
+}
+
+.announcement-close:hover {
+  background: rgba(146, 64, 14, 0.12);
+  opacity: 1;
+}
+
+.announce-enter-active,
+.announce-leave-active {
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.announce-enter-from,
+.announce-leave-to {
+  opacity: 0;
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+.announce-enter-to,
+.announce-leave-from {
+  max-height: 200px;
 }
 
 @media (max-width: 640px) {

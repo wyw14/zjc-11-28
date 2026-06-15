@@ -204,7 +204,7 @@ function writeAnnouncement(data) {
 
 export function getAnnouncement() {
   const ann = readAnnouncement();
-  return ann.active ? ann : null;
+  return ann.active && ann.content && ann.content.trim() ? ann : null;
 }
 
 export function getAnnouncementAdmin() {

@@ -143,6 +143,9 @@ app.put('/api/admin/announcement', (req, res) => {
     if (content.length > 2000) {
       return res.status(400).json({ error: '公告内容不能超过 2000 字' });
     }
+    if (active !== false && !content.trim()) {
+      return res.status(400).json({ error: '发布公告时内容不能为空' });
+    }
     const updated = updateAnnouncement({
       content: content.trim(),
       active: active !== false
